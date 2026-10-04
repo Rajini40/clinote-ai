@@ -15,6 +15,13 @@
       "when": 1790936562433,
       "tag": "0001_db_integrity_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791099375952,
+      "tag": "0002_consultation_status_check",
+      "breakpoints": true
     }
   ]
 }

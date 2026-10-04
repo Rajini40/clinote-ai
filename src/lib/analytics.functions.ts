@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { isPendingStatus } from "./consultation-status";
 
 export const getDashboardStats = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -28,11 +29,8 @@ export const getDashboardStats = createServerFn({ method: "GET" })
     const langCounts: Record<string, number> = {};
     for (const c of consults) langCounts[c.language] = (langCounts[c.language] ?? 0) + 1;
 
-    const completed = consults.filter((c) => (c.status ?? "").toLowerCase() === "completed").length;
-    const pending = consults.filter((c) => {
-      const s = (c.status ?? "").toLowerCase();
-      return s === "pending" || s === "processing" || s === "in_progress" || s === "draft";
-    }).length;
+    const completed = consults.filter((c) => c.status === "Completed").length;
+    const pending = consults.filter((c) => isPendingStatus(c.status)).length;
 
     return {
       totalPatients: patientsCount ?? 0,
@@ -108,11 +106,8 @@ export const getAnalyticsData = createServerFn({ method: "GET" })
       ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length)
       : 0;
 
-    const completed = consults.filter((c) => (c.status ?? "").toLowerCase() === "completed").length;
-    const pending = consults.filter((c) => {
-      const s = (c.status ?? "").toLowerCase();
-      return s === "pending" || s === "processing" || s === "in_progress" || s === "draft";
-    }).length;
+    const completed = consults.filter((c) => c.status === "Completed").length;
+    const pending = consults.filter((c) => isPendingStatus(c.status)).length;
 
     return {
       totalPatients: patientsRes.count ?? 0,
