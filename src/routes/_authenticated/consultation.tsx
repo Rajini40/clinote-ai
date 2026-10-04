@@ -138,7 +138,7 @@ function NewConsultation() {
         await updateConsultation({ data: { id: consult.id, status: "Uploading" } });
         try {
           audioPath = await uploadIfNeeded();
-          await updateConsultation({ data: { id: consult.id, audio_path: audioPath, status: "Pending" } });
+          await updateConsultation({ data: { id: consult.id, audio_path: audioPath } });
         } catch (err) {
           await updateConsultation({ data: { id: consult.id, status: "Failed" } });
           await createNotification({
@@ -153,7 +153,7 @@ function NewConsultation() {
           throw err;
         }
       }
-      // 3. Run AI pipeline (server flips status to Transcribing → Generating SOAP → Completed / Failed)
+      // 3. Run AI pipeline (server flips status to Transcribing → Generating SOAP → Review / Failed)
       try {
         await generateSoapFromConsultation({ data: { consultation_id: consult.id } });
       } catch (err) {

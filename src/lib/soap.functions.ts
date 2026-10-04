@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { ConsultationStatus } from "./consultation-status";
 
 const soapInput = z.object({
   consultation_id: z.string().uuid(),
@@ -50,6 +51,22 @@ export const saveSoap = createServerFn({ method: "POST" })
     await context.supabase.from("activity_logs").insert({
       doctor_id: context.userId, action: "soap.saved", entity: "soap_note", entity_id: row.id,
     });
+
+    // Doctor saving a reviewed note finalizes the consultation (Review -> Completed).
+    const { data: done } = await context.supabase
+      .from("consultations").update({ status: "Completed" })
+      .eq("id", data.consultation_id).eq("status", "Review")
+      .select("id, patient_name").maybeSingle();
+    if (done) {
+      await context.supabase.from("notifications").insert({
+        user_id: context.userId,
+        type: "consultation_completed",
+        title: "Consultation completed",
+        message: `Consultation with ${done.patient_name} marked completed.`,
+        entity: "consultation",
+        entity_id: done.id,
+      });
+    }
     return row;
   });
 
@@ -62,7 +79,7 @@ export const generateSoapFromConsultation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ consultation_id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const setStatus = (status: string) =>
+    const setStatus = (status: ConsultationStatus) =>
       context.supabase.from("consultations").update({ status }).eq("id", data.consultation_id);
 
     try {
@@ -151,11 +168,11 @@ export const generateSoapFromConsultation = createServerFn({ method: "POST" })
         soapRow = r;
       }
 
-      // 6. Mark consultation Completed + mirror short fields
+      // 6. Move consultation to Review (doctor approves by saving) + mirror short fields
       await context.supabase
         .from("consultations")
         .update({
-          status: "Completed",
+          status: "Review",
           soap_subjective: parsed.subjective ?? null,
           soap_objective: parsed.objective ?? null,
           soap_assessment: parsed.assessment ?? null,
@@ -176,14 +193,6 @@ export const generateSoapFromConsultation = createServerFn({ method: "POST" })
           type: "soap_generated",
           title: "SOAP note ready",
           message: `SOAP note generated for ${consult.patient_name}.`,
-          entity: "consultation",
-          entity_id: consult.id,
-        },
-        {
-          user_id: context.userId,
-          type: "consultation_completed",
-          title: "Consultation completed",
-          message: `Consultation with ${consult.patient_name} marked completed.`,
           entity: "consultation",
           entity_id: consult.id,
         },

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { CONSULTATION_STATUSES } from "./consultation-status";
 
 const consultInput = z.object({
   patient_id: z.string().uuid().nullable().optional(),
@@ -10,7 +11,7 @@ const consultInput = z.object({
   diagnosis: z.string().max(400).nullable().optional(),
   transcript: z.string().max(200_000).nullable().optional(),
   duration_seconds: z.number().int().min(0).max(60 * 60 * 12).optional(),
-  status: z.enum(["Pending", "Uploading", "Transcribing", "Generating SOAP", "Completed", "Failed", "Draft", "Review", "Alert"]).default("Pending"),
+  status: z.enum(CONSULTATION_STATUSES).default("Pending"),
   audio_path: z.string().max(500).nullable().optional(),
 });
 

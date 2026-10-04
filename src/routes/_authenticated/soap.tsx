@@ -181,7 +181,7 @@ function SoapNote() {
     >
       <div className="glass mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
         <div className="flex items-center gap-2">
-          <Badge className="border-0 bg-emerald-400/15 text-[color:var(--emerald)]">{consult?.status ?? "Draft"}</Badge>
+          <Badge className="border-0 bg-emerald-400/15 text-[color:var(--emerald)]">{consult?.status ?? "Pending"}</Badge>
           {consult?.language && <Badge variant="outline" className="border-white/10 bg-card/60">Language: {consult.language}</Badge>}
         </div>
         <div className="flex flex-wrap items-center gap-2">

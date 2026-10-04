@@ -41,7 +41,7 @@ function History() {
             <div className="absolute bottom-0 left-2 top-0 w-px bg-gradient-to-b from-white/20 via-white/10 to-transparent" />
             <div className="space-y-6">
               {events.map((e) => {
-                const isAlert = e.status === "Alert";
+                const isAlert = e.status === "Failed";
                 const Icon = isAlert ? AlertTriangle : e.diagnosis ? FileText : Mic;
                 const color = isAlert ? "var(--danger)" : e.diagnosis ? "var(--neon)" : "var(--cyan)";
                 return (
