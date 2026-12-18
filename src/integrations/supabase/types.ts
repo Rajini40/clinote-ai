@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.15"
   }
   public: {
     Tables: {
@@ -24,6 +24,7 @@ export type Database = {
           id: string
           metadata: Json | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
@@ -57,6 +58,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           acknowledged?: boolean
           consultation_id?: string | null
@@ -120,6 +122,7 @@ export type Database = {
           transcript: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           audio_path?: string | null
           chief_complaint?: string | null
@@ -178,6 +181,7 @@ export type Database = {
           created_at: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -202,6 +206,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           entity?: string | null
@@ -241,6 +246,7 @@ export type Database = {
           medical_history: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           age?: number | null
           allergies?: string | null
@@ -287,6 +293,7 @@ export type Database = {
           theme: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           clinic?: string | null
@@ -329,6 +336,7 @@ export type Database = {
           storage_path: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           consultation_id?: string | null
           created_at?: string
@@ -372,6 +380,7 @@ export type Database = {
           summary: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assessment?: string | null
           consultation_id: string
@@ -421,6 +430,7 @@ export type Database = {
           transcript: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           consultation_id: string
           created_at?: string
@@ -458,6 +468,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
