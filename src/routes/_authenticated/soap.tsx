@@ -15,7 +15,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { getConsultation } from "@/lib/consultations.functions";
 import { getSoapByConsultation, saveSoap } from "@/lib/soap.functions";
 import { listConsultations } from "@/lib/consultations.functions";
-import { generateSoapPdf, getSoapPdfUrl } from "@/lib/pdf.functions";
+import { generateSoapPdf } from "@/lib/pdf.functions";
+import { supabase } from "@/integrations/supabase/client";
 import {
   getTranscript, saveTranscript, listTranscriptVersions, restoreTranscriptVersion,
 } from "@/lib/transcripts.functions";
@@ -31,6 +32,59 @@ export const Route = createFileRoute("/_authenticated/soap")({
 
 type Fields = { subjective: string; objective: string; assessment: string; plan: string; medication: string; summary: string };
 const empty: Fields = { subjective: "", objective: "", assessment: "", plan: "", medication: "", summary: "" };
+
+async function fetchSoapPdf(consultationId: string, disposition: "attachment" | "inline"): Promise<Blob | null> {
+  const { data, error } = await supabase.auth.getSession();
+  const accessToken = data.session?.access_token;
+  if (error || !accessToken) throw new Error("Please sign in again to access this PDF.");
+
+  const response = await fetch(
+    `/api/consultations/${encodeURIComponent(consultationId)}/pdf?disposition=${disposition}`,
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: "no-store",
+    },
+  );
+
+  if (response.status === 404) return null;
+  if (response.status === 401) throw new Error("Your session is no longer valid. Please sign in again.");
+  if (!response.ok) throw new Error("Could not retrieve the PDF.");
+  return response.blob();
+}
+
+function downloadPdf(blob: Blob, consultationId: string) {
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = `MediScribe-${consultationId}.pdf`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+}
+
+function openPdfForPrint(blob: Blob): boolean {
+  const objectUrl = URL.createObjectURL(blob);
+  const printWindow = window.open(objectUrl, "_blank");
+  if (!printWindow) {
+    URL.revokeObjectURL(objectUrl);
+    return false;
+  }
+
+  printWindow.opener = null;
+  const revokeObjectUrl = () => URL.revokeObjectURL(objectUrl);
+  printWindow.addEventListener("afterprint", revokeObjectUrl, { once: true });
+  printWindow.addEventListener("load", () => {
+    try {
+      printWindow.focus();
+      printWindow.print();
+    } catch {
+      // The PDF remains open so the doctor can use the browser's print control.
+    }
+  }, { once: true });
+  window.setTimeout(revokeObjectUrl, 10 * 60 * 1000);
+  return true;
+}
 
 function SoapNote() {
   const { id } = Route.useSearch();
@@ -125,30 +179,30 @@ function SoapNote() {
 
   const pdfMut = useMutation({
     mutationFn: async () => {
-      const res = await generateSoapPdf({ data: { consultation_id: consultId! } });
-      return res;
+      await generateSoapPdf({ data: { consultation_id: consultId! } });
+      const pdf = await fetchSoapPdf(consultId!, "attachment");
+      if (!pdf) throw new Error("The PDF was generated but could not be retrieved.");
+      return pdf;
     },
-    onSuccess: (res) => {
-      toast.success("PDF generated");
-      window.open(res.url, "_blank", "noopener,noreferrer");
+    onSuccess: (pdf) => {
+      downloadPdf(pdf, consultId!);
+      toast.success("PDF generated and downloaded");
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Failed to generate PDF"),
   });
 
   const printMut = useMutation({
     mutationFn: async () => {
-      const existing = await getSoapPdfUrl({ data: { consultation_id: consultId! } });
-      if (existing.url) return existing.url;
-      const res = await generateSoapPdf({ data: { consultation_id: consultId! } });
-      return res.url;
+      const existing = await fetchSoapPdf(consultId!, "inline");
+      if (existing) return existing;
+
+      await generateSoapPdf({ data: { consultation_id: consultId! } });
+      const generated = await fetchSoapPdf(consultId!, "inline");
+      if (!generated) throw new Error("The PDF was generated but could not be retrieved.");
+      return generated;
     },
-    onSuccess: (url) => {
-      const w = window.open(url, "_blank", "noopener,noreferrer");
-      if (w) {
-        w.addEventListener("load", () => {
-          try { w.focus(); w.print(); } catch { /* noop */ }
-        });
-      }
+    onSuccess: (pdf) => {
+      if (!openPdfForPrint(pdf)) toast.error("Allow pop-ups to open the PDF for printing.");
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Failed to open PDF"),
   });

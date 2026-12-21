@@ -21,6 +21,7 @@ import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedPatientsRouteImport } from './routes/_authenticated/patients'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedSoapRouteImport } from './routes/_authenticated/soap'
+import { Route as ApiConsultationsConsultationIdPdfRouteImport } from './routes/api/consultations/$consultationId/pdf'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -82,6 +83,12 @@ const AuthenticatedSoapRoute = AuthenticatedSoapRouteImport.update({
   path: '/soap',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiConsultationsConsultationIdPdfRoute =
+  ApiConsultationsConsultationIdPdfRouteImport.update({
+    id: '/api/consultations/$consultationId/pdf',
+    path: '/api/consultations/$consultationId/pdf',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -95,6 +102,7 @@ export interface FileRoutesByFullPath {
   '/patients': typeof AuthenticatedPatientsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/soap': typeof AuthenticatedSoapRoute
+  '/api/consultations/$consultationId/pdf': typeof ApiConsultationsConsultationIdPdfRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -108,6 +116,7 @@ export interface FileRoutesByTo {
   '/patients': typeof AuthenticatedPatientsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/soap': typeof AuthenticatedSoapRoute
+  '/api/consultations/$consultationId/pdf': typeof ApiConsultationsConsultationIdPdfRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -123,6 +132,7 @@ export interface FileRoutesById {
   '/_authenticated/patients': typeof AuthenticatedPatientsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/soap': typeof AuthenticatedSoapRoute
+  '/api/consultations/$consultationId/pdf': typeof ApiConsultationsConsultationIdPdfRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -138,6 +148,7 @@ export interface FileRouteTypes {
     | '/patients'
     | '/settings'
     | '/soap'
+    | '/api/consultations/$consultationId/pdf'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -151,6 +162,7 @@ export interface FileRouteTypes {
     | '/patients'
     | '/settings'
     | '/soap'
+    | '/api/consultations/$consultationId/pdf'
   id:
     | '__root__'
     | '/'
@@ -165,6 +177,7 @@ export interface FileRouteTypes {
     | '/_authenticated/patients'
     | '/_authenticated/settings'
     | '/_authenticated/soap'
+    | '/api/consultations/$consultationId/pdf'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -173,6 +186,7 @@ export interface RootRouteChildren {
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiConsultationsConsultationIdPdfRoute: typeof ApiConsultationsConsultationIdPdfRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -261,6 +275,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSoapRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/consultations/$consultationId/pdf': {
+      id: '/api/consultations/$consultationId/pdf'
+      path: '/api/consultations/$consultationId/pdf'
+      fullPath: '/api/consultations/$consultationId/pdf'
+      preLoaderRoute: typeof ApiConsultationsConsultationIdPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -293,6 +314,8 @@ const rootRouteChildren: RootRouteChildren = {
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiConsultationsConsultationIdPdfRoute:
+    ApiConsultationsConsultationIdPdfRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

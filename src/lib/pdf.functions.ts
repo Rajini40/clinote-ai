@@ -225,8 +225,15 @@ export const generateSoapPdf = createServerFn({ method: "POST" })
       .upload(path, bytes, { contentType: "application/pdf", upsert: true });
     if (upErr) throw new Error(`PDF upload failed: ${upErr.message}`);
 
-    await supabase.from("consultations")
-      .update({ pdf_path: path }).eq("id", consultation.id);
+    const { data: updatedConsultation, error: updateErr } = await supabase
+      .from("consultations")
+      .update({ pdf_path: path })
+      .eq("id", consultation.id)
+      .select("id")
+      .maybeSingle();
+    if (updateErr || !updatedConsultation) {
+      throw new Error("Could not save the generated PDF to the consultation.");
+    }
 
     await supabase.from("reports").insert({
       doctor_id: userId,
@@ -234,10 +241,6 @@ export const generateSoapPdf = createServerFn({ method: "POST" })
       kind: "soap",
       storage_path: path,
     });
-
-    const { data: signed, error: sErr } = await supabase.storage
-      .from(BUCKET).createSignedUrl(path, 3600);
-    if (sErr) throw new Error(sErr.message);
 
     await supabase.from("activity_logs").insert({
       doctor_id: userId, action: "pdf.generated",
@@ -253,19 +256,5 @@ export const generateSoapPdf = createServerFn({ method: "POST" })
       entity_id: consultation.id,
     });
 
-    return { path, url: signed.signedUrl };
-  });
-
-export const getSoapPdfUrl = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ consultation_id: z.string().uuid() }).parse(d))
-  .handler(async ({ data, context }) => {
-    const { data: consult } = await context.supabase
-      .from("consultations").select("pdf_path")
-      .eq("id", data.consultation_id).maybeSingle();
-    if (!consult?.pdf_path) return { url: null as string | null, path: null as string | null };
-    const { data: signed, error } = await context.supabase.storage
-      .from(BUCKET).createSignedUrl(consult.pdf_path, 3600);
-    if (error) throw new Error(error.message);
-    return { url: signed.signedUrl, path: consult.pdf_path };
+    return { consultation_id: consultation.id };
   });
