@@ -41,15 +41,30 @@ async function fetchSoapPdf(consultationId: string, disposition: "attachment" | 
   const response = await fetch(
     `/api/consultations/${encodeURIComponent(consultationId)}/pdf?disposition=${disposition}`,
     {
-      headers: { Authorization: `Bearer ${accessToken}` },
+      headers: {
+        Accept: "application/pdf",
+        Authorization: `Bearer ${accessToken}`,
+      },
       cache: "no-store",
+      redirect: "error",
     },
   );
 
   if (response.status === 404) return null;
   if (response.status === 401) throw new Error("Your session is no longer valid. Please sign in again.");
+  if (response.status === 403) throw new Error("You no longer have permission to access this PDF.");
   if (!response.ok) throw new Error("Could not retrieve the PDF.");
-  return response.blob();
+
+  const contentType = response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
+  if (contentType !== "application/pdf") {
+    throw new Error("The server returned a non-PDF response. Please try again.");
+  }
+
+  const blob = await response.blob();
+  if (await blob.slice(0, 5).text() !== "%PDF-") {
+    throw new Error("The server response was not a valid PDF. Please try again.");
+  }
+  return blob;
 }
 
 function downloadPdf(blob: Blob, consultationId: string) {

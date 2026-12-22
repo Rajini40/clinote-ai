@@ -85,10 +85,16 @@ export const Route = createFileRoute("/api/consultations/$consultationId/pdf")({
             .download(consultation.pdf_path);
           if (storageError || !pdf) return privateError(404, "PDF not found.");
 
+          // Reject unexpected objects before returning them with a PDF content type.
+          // Generated reports from pdf-lib start with the %PDF- signature.
+          if (await pdf.slice(0, 5).text() !== "%PDF-") {
+            return privateError(502, "Stored report is not a valid PDF.");
+          }
+
           const disposition = new URL(request.url).searchParams.get("disposition") === "inline"
             ? "inline"
             : "attachment";
-          return new Response(pdf.stream(), {
+          return new Response(pdf, {
             status: 200,
             headers: {
               ...PRIVATE_HEADERS,
